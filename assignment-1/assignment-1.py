@@ -94,3 +94,30 @@ print(f"Number of iterations: {net.n_iter_}")
 print(f"Training accuracy: {net.score(x_train, t_train):.4f}")
 print(f"Validation accuracy: {net.score(x_val, t_val):.4f}")
 print(f"Test accuracy: {net.score(x_test, t_test):.4f}")
+
+# Plot confusion matrices for training, validation, and test sets
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+
+# Training confusion matrix
+y_train_pred = net.predict(x_train)
+cm_train = confusion_matrix(t_train, y_train_pred, normalize='true')
+disp_train = ConfusionMatrixDisplay(confusion_matrix=cm_train, display_labels=['Benign', 'Malignant'])
+disp_train.plot(ax=axes[0], values_format='.1%')
+axes[0].set_title('Training Confusion Matrix')
+
+# Validation confusion matrix
+y_val_pred = net.predict(x_val)
+cm_val = confusion_matrix(t_val, y_val_pred, normalize='true')
+disp_val = ConfusionMatrixDisplay(confusion_matrix=cm_val, display_labels=['Benign', 'Malignant'])
+disp_val.plot(ax=axes[1], values_format='.1%')
+axes[1].set_title('Validation Confusion Matrix')
+
+# Test confusion matrix
+y_test_pred = net.predict(x_test)
+cm_test = confusion_matrix(t_test, y_test_pred, normalize='true')
+disp_test = ConfusionMatrixDisplay(confusion_matrix=cm_test, display_labels=['Benign', 'Malignant'])
+disp_test.plot(ax=axes[2], values_format='.1%')
+axes[2].set_title('Test Confusion Matrix')
+
+plt.tight_layout()
+plt.show()
