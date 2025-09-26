@@ -19,6 +19,7 @@ data = loadmat("BreastCancerDataset.mat")
 # Define input and output variables:
 x = data["Input"]
 t = data["Output"]
+
 # Convert one-hot encoded labels to single labels
 t = t.argmax(axis=1)
 
@@ -79,12 +80,13 @@ x_val, x_test, t_val, t_test = train_test_split(
 # Train the Network
 net.fit(x_train, t_train)
 
-# Test the Network with a new dataset (we do not have new testset in this example)
+# Test the Network with a new dataset
+#   (we do not have new testset in this example)
 # y = net.predict(x)
 # performance = net.score(x, t)
 # print(f"Performance: {performance}")
 
-# View the Network (Python equivalent - print network parameters)
+# View the Network
 print("Network Architecture:")
 print(f"Hidden layers: {net.hidden_layer_sizes}")
 print(f"Solver: {net.solver}")
