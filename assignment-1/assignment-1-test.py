@@ -216,4 +216,9 @@ y_all_pred = net.predict(x_all)
 plot_matlab_style_confusion_matrix(t_all, y_all_pred, axes[3], 'All Confusion Matrix')
 
 plt.tight_layout()
+
+# Save as PDF
+plt.savefig('assignment-1-test-confusion-matrix.pdf', format='pdf', dpi=300, bbox_inches='tight')
+print("Confusion matrices saved as 'assignment-1-test-confusion-matrix.pdf'")
+
 plt.show()
