@@ -4,11 +4,12 @@
 #
 # Breast cancer dataset
 
-# Clear the workspace (Python equivalent)
 from sklearn.neural_network import MLPClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler
-from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+from sklearn.metrics import confusion_matrix
+from matplotlib.patches import Rectangle
+import numpy as np
 from scipy.io import loadmat
 import matplotlib.pyplot as plt
 import warnings
@@ -96,28 +97,123 @@ print(f"Validation accuracy: {net.score(x_val, t_val):.4f}")
 print(f"Test accuracy: {net.score(x_test, t_test):.4f}")
 
 # Plot confusion matrices for training, validation, and test sets
-fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+def plot_matlab_style_confusion_matrix(y_true, y_pred, ax, title):
+    # Get raw confusion matrix
+    cm_raw = confusion_matrix(y_true, y_pred)
+
+    # Calculate metrics
+    tn, fp, fn, tp = cm_raw.ravel()
+
+    # Calculate precision, recall, and accuracy
+    # For binary classification with classes 0=Benign, 1=Malignant:
+    # Recall = TP / (TP + FN) for each class
+    recall_benign = tn / (tn + fn) if (tn + fn) > 0 else 0      # Benign recall
+    recall_malignant = tp / (tp + fn) if (tp + fn) > 0 else 0   # Malignant recall
+
+    # Precision = TP / (TP + FP) for each class
+    precision_benign = tn / (tn + fp) if (tn + fp) > 0 else 0      # Benign precision
+    precision_malignant = tp / (tp + fp) if (tp + fp) > 0 else 0   # Malignant precision
+
+    overall_accuracy = (tp + tn) / (tp + tn + fp + fn)
+
+    # Turn off the axis image display and set up grid
+    ax.set_xlim(-0.5, 2.5)
+    ax.set_ylim(-0.5, 2.5)
+    ax.invert_yaxis()
+
+    # Define colors like MATLAB
+    correct_color = '#90EE90'  # Light green for correct predictions
+    incorrect_color = '#FFB6C1'  # Light pink for incorrect predictions
+    summary_color = '#E6E6FA'  # Light gray for precision/recall cells
+
+    # Draw colored rectangles
+    # Confusion matrix cells
+    ax.add_patch(Rectangle((-0.5, -0.5), 1, 1, facecolor=correct_color, edgecolor='black', linewidth=1))  # tn
+    ax.add_patch(Rectangle((0.5, -0.5), 1, 1, facecolor=incorrect_color, edgecolor='black', linewidth=1))  # fp
+    ax.add_patch(Rectangle((-0.5, 0.5), 1, 1, facecolor=incorrect_color, edgecolor='black', linewidth=1))  # fn
+    ax.add_patch(Rectangle((0.5, 0.5), 1, 1, facecolor=correct_color, edgecolor='black', linewidth=1))   # tp
+
+    # Summary cells (precision/recall)
+    ax.add_patch(Rectangle((1.5, -0.5), 1, 1, facecolor=summary_color, edgecolor='black', linewidth=1))  # recall benign
+    ax.add_patch(Rectangle((1.5, 0.5), 1, 1, facecolor=summary_color, edgecolor='black', linewidth=1))   # recall malignant
+    ax.add_patch(Rectangle((-0.5, 1.5), 1, 1, facecolor=summary_color, edgecolor='black', linewidth=1))  # precision benign
+    ax.add_patch(Rectangle((0.5, 1.5), 1, 1, facecolor=summary_color, edgecolor='black', linewidth=1))   # precision malignant
+    ax.add_patch(Rectangle((1.5, 1.5), 1, 1, facecolor=summary_color, edgecolor='black', linewidth=1))   # overall accuracy
+
+    # Create all text objects first (minimal parameters)
+    text_objects = []
+
+    # Raw counts (black) and percentages
+    text_objects.append(ax.text(0, 0, f'{tn}\n{tn/(tn+fp):.1%}', va="center", color='black'))
+    text_objects.append(ax.text(1, 0, f'{fp}\n{fp/(tn+fp):.1%}', va="center", color='black'))
+    text_objects.append(ax.text(0, 1, f'{fn}\n{fn/(fn+tp):.1%}', va="center", color='black'))
+    text_objects.append(ax.text(1, 1, f'{tp}\n{tp/(fn+tp):.1%}', va="center", color='black'))
+
+    # Precision/Recall with separate colors for good/bad percentages
+    # Recall benign (top line green, bottom line red)
+    text_objects.append(ax.text(2, 0, f'{recall_benign:.1%}', va="bottom", color='green'))
+    text_objects.append(ax.text(2, 0, f'{(1-recall_benign):.1%}', va="top", color='red'))
+
+    # Recall malignant
+    text_objects.append(ax.text(2, 1, f'{recall_malignant:.1%}', va="bottom", color='green'))
+    text_objects.append(ax.text(2, 1, f'{(1-recall_malignant):.1%}', va="top", color='red'))
+
+    # Precision benign
+    text_objects.append(ax.text(0, 2, f'{precision_benign:.1%}', va="bottom", color='green'))
+    text_objects.append(ax.text(0, 2, f'{(1-precision_benign):.1%}', va="top", color='red'))
+
+    # Precision malignant
+    text_objects.append(ax.text(1, 2, f'{precision_malignant:.1%}', va="bottom", color='green'))
+    text_objects.append(ax.text(1, 2, f'{(1-precision_malignant):.1%}', va="top", color='red'))
+
+    # Overall accuracy
+    text_objects.append(ax.text(2, 2, f'{overall_accuracy:.1%}', va="bottom", color='green'))
+    text_objects.append(ax.text(2, 2, f'{(1-overall_accuracy):.1%}', va="top", color='red'))
+
+    # Set common text formatting for all text objects
+    for text_obj in text_objects:
+        text_obj.set_ha("center")
+        text_obj.set_fontsize(8)
+        text_obj.set_fontweight('bold')
+
+    # Set labels
+    ax.set_xticks([0, 1, 2])
+    ax.set_yticks([0, 1, 2])
+    ax.set_xticklabels(['1', '2', ''])
+    ax.set_yticklabels(['1', '2', ''])
+    ax.set_xlabel('Target Class')
+    ax.set_ylabel('Output Class')
+    ax.set_title(title)
+
+    # Set title font size separately
+    ax.title.set_fontsize(10)
+
+    # Set all other axis font sizes in one place
+    ax.tick_params(axis='both', which='major', labelsize=8)
+    for item in ([ax.xaxis.label, ax.yaxis.label] + ax.get_xticklabels() + ax.get_yticklabels()):
+        item.set_fontsize(8)
+    return ax
+
+fig, axes = plt.subplots(2, 2, figsize=(6, 6))
+axes = axes.flatten()  # Make it easier to index
 
 # Training confusion matrix
 y_train_pred = net.predict(x_train)
-cm_train = confusion_matrix(t_train, y_train_pred, normalize='true')
-disp_train = ConfusionMatrixDisplay(confusion_matrix=cm_train, display_labels=['Benign', 'Malignant'])
-disp_train.plot(ax=axes[0], values_format='.1%')
-axes[0].set_title('Training Confusion Matrix')
+plot_matlab_style_confusion_matrix(t_train, y_train_pred, axes[0], 'Training Confusion Matrix')
 
 # Validation confusion matrix
 y_val_pred = net.predict(x_val)
-cm_val = confusion_matrix(t_val, y_val_pred, normalize='true')
-disp_val = ConfusionMatrixDisplay(confusion_matrix=cm_val, display_labels=['Benign', 'Malignant'])
-disp_val.plot(ax=axes[1], values_format='.1%')
-axes[1].set_title('Validation Confusion Matrix')
+plot_matlab_style_confusion_matrix(t_val, y_val_pred, axes[1], 'Validation Confusion Matrix')
 
 # Test confusion matrix
 y_test_pred = net.predict(x_test)
-cm_test = confusion_matrix(t_test, y_test_pred, normalize='true')
-disp_test = ConfusionMatrixDisplay(confusion_matrix=cm_test, display_labels=['Benign', 'Malignant'])
-disp_test.plot(ax=axes[2], values_format='.1%')
-axes[2].set_title('Test Confusion Matrix')
+plot_matlab_style_confusion_matrix(t_test, y_test_pred, axes[2], 'Test Confusion Matrix')
+
+# All confusion matrix (combine all data)
+x_all = np.vstack([x_train, x_val, x_test])
+t_all = np.hstack([t_train, t_val, t_test])
+y_all_pred = net.predict(x_all)
+plot_matlab_style_confusion_matrix(t_all, y_all_pred, axes[3], 'All Confusion Matrix')
 
 plt.tight_layout()
 plt.show()
