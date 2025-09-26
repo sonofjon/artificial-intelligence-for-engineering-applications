@@ -12,9 +12,6 @@ from matplotlib.patches import Rectangle
 import numpy as np
 from scipy.io import loadmat
 import matplotlib.pyplot as plt
-import warnings
-
-warnings.filterwarnings("ignore")
 
 # Load the breast cancer dataset
 data = loadmat("BreastCancerDataset.mat")
