@@ -40,8 +40,8 @@ def plot_matlab_style_confusion_matrix(
         Color scheme dictionary with keys: 'correct', 'incorrect', 'summary'
         If None, uses MATLAB-style colors
     font_sizes : dict or None, optional
-        Font sizes dictionary with keys: 'text', 'title', 'axis_labels', 'tick_labels'
-        If None, uses default sizes
+        Font sizes dictionary with keys: 'text', 'title', 'axis_labels',
+        'tick_labels'.  If None, uses default sizes
     show_percentages : bool, optional
         Whether to show percentages in confusion matrix cells (default: True)
     show_counts : bool, optional
@@ -83,7 +83,12 @@ def plot_matlab_style_confusion_matrix(
         }
 
     if font_sizes is None:
-        font_sizes = {"text": 8, "title": 10, "axis_labels": 10, "tick_labels": 9}
+        font_sizes = {
+            "text": 8,
+            "title": 10,
+            "axis_labels": 10,
+            "tick_labels": 9,
+        }
 
     # Calculate metrics
     tn, fp, fn, tp = cm_raw.ravel()
@@ -302,26 +307,43 @@ def plot_matlab_style_confusion_matrix(
         text_obj.set_fontsize(font_sizes["text"])
         text_obj.set_fontweight("bold")
 
-    # Set up axis labels and ticks
+    # Set up title, axis labels and ticks
+    ax.set_title(title)
     ax.set_xticks([0, 1, 2])
     ax.set_yticks([0, 1, 2])
-    ax.set_xticklabels([class_labels[0], class_labels[1], ""])
-    ax.set_yticklabels([class_labels[0], class_labels[1], ""])
+    ax.set_xticklabels([class_labels[0], class_labels[1], "Precision"])
+    ax.set_yticklabels(
+        [class_labels[0], class_labels[1], "Recall"],
+        rotation=90,
+        va="center",
+    )
     ax.set_xlabel("Target Class")
     ax.set_ylabel("Output Class")
-    ax.set_title(title)
+
+    # Adjust axis label positions to center on the 2x2 matrix.
+    # Default xlabel is typically at y=-0.1 to -0.15, ylabel at x=-0.1 to -0.15.
+    # X: Center of 2x2 matrix is at 0.5.
+    #    Normalized: (0.5-(-0.5))/3.0 = 1/3 ≈ 0.333
+    # Y: Center of 2x2 matrix is at 0.5.
+    #    Normalized: (2.5-0.5)/3.0 = 2/3 ≈ 0.667 (with inverted axis)
+    # Keep default Y spacing, adjust X centering
+    ax.xaxis.set_label_coords(0.333, -0.12)
+    # Keep default X spacing, adjust Y centering
+    ax.yaxis.set_label_coords(-0.12, 0.667)
 
     # Set title font size separately
     ax.title.set_fontsize(font_sizes["title"])
 
-    # Set all other axis font sizes
-    ax.tick_params(axis="both", which="major", labelsize=font_sizes["labels"])
-    for item in (
-        [ax.xaxis.label, ax.yaxis.label]
-        + ax.get_xticklabels()
-        + ax.get_yticklabels()
-    ):
-        item.set_fontsize(font_sizes["labels"])
+    # Set tick label font sizes separately
+    ax.tick_params(
+        axis="both",
+        which="major",
+        labelsize=font_sizes["tick_labels"],
+    )
+
+    # Set axis label font sizes separately
+    ax.xaxis.label.set_fontsize(font_sizes["axis_labels"])
+    ax.yaxis.label.set_fontsize(font_sizes["axis_labels"])
 
     return ax
 
@@ -404,7 +426,13 @@ def plot_ml_results_confusion_matrices(
 
     # Create each confusion matrix
     for i, ((y_true, y_pred), title) in enumerate(zip(datasets, titles)):
-        plot_matlab_style_confusion_matrix(y_true, y_pred, axes[i], title, class_labels=class_labels)
+        plot_matlab_style_confusion_matrix(
+            y_true,
+            y_pred,
+            axes[i],
+            title,
+            class_labels=class_labels,
+        )
 
     plt.tight_layout()
 
