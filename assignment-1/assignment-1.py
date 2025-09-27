@@ -122,7 +122,7 @@ net = MLPClassifier(
 # net = MLPClassifier(
 #     hidden_layer_sizes=(hidden_layer_size1, hidden_layer_size2),
 #     solver=solver,
-#     max_iter=1000,
+#     max_iter=5000,  # Increased for better convergence
 #     random_state=42,
 # )
 
