@@ -85,9 +85,9 @@ print(f"Dataset loaded: {len(x)} samples with {x.shape[1]} features")
 print(
     "Features: MPG, Cylinders, Displacement, Horsepower, Weight, Acceleration, Model Year"
 )
-print("Target: Car Origin Classification")
+print("Target: Origin")
 print(
-    f"Class distribution - American cars: {np.sum(t == 0)}, "
+    f"Class distribution: American cars: {np.sum(t == 0)}, "
     f"European cars: {np.sum(t == 1)}, "
     f"Japanese cars: {np.sum(t == 2)}",
 )
@@ -168,7 +168,7 @@ net.fit(x_train, t_train)
 # print(f"Performance: {performance}")
 
 # View the Network
-print("Network Architecture:")
+print("\nNetwork Architecture:")
 print(f"Hidden layers: {net.hidden_layer_sizes}")
 print(f"Solver: {net.solver}")
 print(f"Number of iterations: {net.n_iter_}")
