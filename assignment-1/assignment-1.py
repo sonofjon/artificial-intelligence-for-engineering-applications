@@ -216,131 +216,145 @@ print("Confusion matrices saved as 'assignment-1-confusion-matrix.pdf'")
 plt.show()
 
 
-# Experiment with different configurations
-print("\n" + "=" * 60)
-print("EXPERIMENTING WITH DIFFERENT CONFIGURATIONS")
-print("=" * 60)
+# =============================================================================
+# Hyperparameter optimization using GridSearchCV
+#
+# Systematically tests different solver, architecture, and regularization
+# combinations to find the optimal neural network configuration.  Modify
+# these parameters to customize your search space.
+# =============================================================================
 
-# Different solvers to try
+# Enable/disable optimization
+run_optimization = False
+
+# Solvers to test
 solvers = ["adam", "lbfgs", "sgd"]
+# solvers = ["adam", "lbfgs"]
 # solvers = ["adam"]
 # solvers = ["lbfgs"]
 
-# Different hidden layer configurations
-hidden_configs = [
-    # (3,),  # Single layer with 10 neurons
-    (5,),  # Single layer with 10 neurons
-    (7,),  # Single layer with 10 neurons
-    (10,),  # Single layer with 10 neurons
-    (15,),  # Single layer with 10 neurons
-    (20,),  # Single layer with 20 neurons
-    (30,),  # Larger single layer
-    (10, 5),  # Two layers
-    (15, 10),  # Two layers
-    (30, 20),  # Even larger two layers
-    (15, 20, 10),  # Three layers - current best
-    (20, 25, 15),  # Larger three layers
-    (25, 30, 20),  # Even larger three layers
-    (30, 40, 25),  # Much larger three layers
-    (15, 25, 20, 10),  # Four layers
-    (20, 30, 25, 15),  # Larger four layers
+# Network architectures to test
+hidden_layer_sizes = [
+    # Single layer networks
+    (5,),
+    (7,),
+    (10,),
+    (15,),
+    (20,),
+    (30,),
+    # Two layer networks
+    # (7, 5), (15, 10), (30, 20),
+    (7, 5),
+    (10, 7),
+    (15, 10),
+    (20, 15),
+    (30, 20),
+    # Three layer networks
+    (7, 10, 5),
+    (10, 15, 7),
+    (15, 20, 10),
+    (20, 30, 15),
+    # Four layer networks
+    (7, 15, 10, 5),
+    (10, 20, 15, 7),
+    (15, 30, 20, 10),
 ]
 
-# Different train/test splits
-test_splits = [0.2, 0.3, 0.4]
+# L2 regularization strength values to test
+alpha_values = [0.0001, 0.001, 0.01, 0.1]  # default is 0.0001
+# alpha_values = [0.0001]
 
-# Regularization parameters to try
-alpha_values = [0.0001, 0.001, 0.01, 0.1]  # L2 regularization strength
-# alpha_values = [0.0001]  # Default value
-# alpha_values = [0.1]
+# Cross-validation settings
+cv_folds = 5    # Number of cross-validation folds (default is 5)
+# cv_scoring = "accuracy"     # Scoring metric (default is None, 'accuracy')
+cv_scoring = "f1_weighted"  # Balanced performance across all classes
+cv_n_jobs = -1  # Number of CPU cores (-1 = all cores, 1 = single core)
+cv_verbose = 2  # Verbosity level (0 = silent, 1 = progress, 2 = detailed)
 
-# Store results for comparison
+# =============================================================================
+
+# Execute optimization if enabled
+if not run_optimization:
+    exit()
+
+print("\n" + "=" * 60)
+print("Execute hyperparameter optimization (GridSearchCV)")
+print("=" * 60)
+
+# Build parameter grid from variables
+param_grid = {
+    "solver": solvers,
+    "hidden_layer_sizes": hidden_layer_sizes,
+    "alpha": alpha_values,
+}
+
+# Create GridSearchCV using the parameter variables
+grid_search = GridSearchCV(
+    MLPClassifier(max_iter=5000, random_state=42),
+    param_grid,
+    cv=cv_folds,
+    scoring=cv_scoring,
+    n_jobs=cv_n_jobs,
+    verbose=cv_verbose,
+    return_train_score=True,  # To analyze overfitting
+)
+
+# Note: GridSearchCV uses cross-validation instead of single train/test
+# splits.  This is more robust than our previous approach with different
+# test_splits
+
+print("Starting grid search...")
+print(
+    f"Total combinations to test: {len(param_grid['solver']) * len(param_grid['hidden_layer_sizes']) * len(param_grid['alpha'])}"
+)
+
+# Fit the grid search
+grid_search.fit(x, t)
+
+print("Grid search completed!")
+
+# Extract results
 results = []
+for i in range(len(grid_search.cv_results_["params"])):
+    results.append(
+        {
+            "solver": grid_search.cv_results_["params"][i]["solver"],
+            "hidden_layers": grid_search.cv_results_["params"][i][
+                "hidden_layer_sizes"
+            ],
+            "alpha": grid_search.cv_results_["params"][i]["alpha"],
+            "mean_test_score": grid_search.cv_results_["mean_test_score"][i],
+            "mean_train_score": grid_search.cv_results_["mean_train_score"][i],
+            "std_test_score": grid_search.cv_results_["std_test_score"][i],
+        }
+    )
 
-for solver_name in solvers:
-    for hidden_config in hidden_configs:
-        for test_split in test_splits:
-            for alpha in alpha_values:
-                try:
-                    net_exp = MLPClassifier(
-                        hidden_layer_sizes=hidden_config,
-                        solver=solver_name,
-                        max_iter=5000,
-                        alpha=alpha,  # L2 regularization
-                        random_state=42,
-                        )
+# Display best configuration
+print("\n" + "=" * 60)
+print("Best configuration found (GridSearchCV):")
+print("=" * 60)
+print(f"Solver: {grid_search.best_params_['solver']}")
+print(f"Hidden layers: {grid_search.best_params_['hidden_layer_sizes']}")
+print(f"Alpha (L2 regularization): {grid_search.best_params_['alpha']}")
+print(f"Best cross-validation score: {grid_search.best_score_:.4f}")
 
-                    # Split data with current test split
-                    x_train_exp, x_test_exp, t_train_exp, t_test_exp = (
-                        train_test_split(
-                            x,
-                            t,
-                            test_size=test_split,
-                            random_state=42,
-                            stratify=t,
-                        )
-                    )
+# Sort all results by test score and get top 20
+sorted_results = sorted(
+    results, key=lambda x: x["mean_test_score"], reverse=True,
+)
+top_20_results = sorted_results[:20]
 
-                    # Train and evaluate
-                    net_exp.fit(x_train_exp, t_train_exp)
-                    train_acc = net_exp.score(x_train_exp, t_train_exp)
-                    test_acc = net_exp.score(x_test_exp, t_test_exp)
+print("\n" + "=" * 60)
+print("Top 20 configurations by cross-validation accuracy")
+print("=" * 60)
 
-                    # Store results
-                    results.append(
-                        {
-                            "solver": solver_name,
-                            "hidden_layers": hidden_config,
-                            "test_split": test_split,
-                            "alpha": alpha,
-                            "train_accuracy": train_acc,
-                            "test_accuracy": test_acc,
-                            "iterations": net_exp.n_iter_,
-                        }
-                    )
-
-                    print(
-                        f"Solver: {solver_name:>6}, Hidden: {str(hidden_config):>12}, "
-                        f"Test split: {test_split:.1f}, Alpha: {alpha:.4f}, "
-                        f"Train acc: {train_acc:.3f}, Test acc: {test_acc:.3f}, "
-                        f"Iterations: {net_exp.n_iter_}"
-                    )
-
-                except Exception as e:
-                    print(
-                        f"Failed - Solver: {solver_name}, Hidden: {hidden_config}, "
-                        f"Test split: {test_split}, Alpha: {alpha} - Error: {e}"
-                    )
-
-# Find and display best configuration
-if results:
-    best_result = max(results, key=lambda x: x["test_accuracy"])
-    print("\n" + "=" * 60)
-    print("BEST CONFIGURATION FOUND:")
-    print("=" * 60)
-    print(f"Solver: {best_result['solver']}")
-    print(f"Hidden layers: {best_result['hidden_layers']}")
-    print(f"Test split: {best_result['test_split']}")
-    print(f"Alpha (L2 regularization): {best_result['alpha']}")
-    print(f"Training accuracy: {best_result['train_accuracy']:.4f}")
-    print(f"Test accuracy: {best_result['test_accuracy']:.4f}")
-    print(f"Iterations: {best_result['iterations']}")
-
-    # Sort all results by test accuracy and get top 20
-    sorted_results = sorted(results, key=lambda x: x["test_accuracy"], reverse=True)
-    top_20_results = sorted_results[:20]
-
-    print(f"\n" + "=" * 80)
-    print("TOP 20 CONFIGURATIONS BY TEST ACCURACY")
-    print("=" * 80)
-
-    for i, result in enumerate(top_20_results, 1):
-        print(
-            f"Rank {i:>2}: Solver: {result['solver']:>6}, "
-            f"Hidden: {str(result['hidden_layers']):>15}, "
-            f"Alpha: {result['alpha']:>8.4f}, "
-            f"Test split: {result['test_split']:.1f}, "
-            f"Train acc: {result['train_accuracy']:.3f}, "
-            f"Test acc: {result['test_accuracy']:.3f}, "
-            f"Iterations: {result['iterations']}"
-        )
+for i, result in enumerate(top_20_results, 1):
+    overfitting_gap = result["mean_train_score"] - result["mean_test_score"]
+    print(
+        f"Rank {i:>2}: Solver: {result['solver']:>6}, "
+        f"Hidden: {str(result['hidden_layers']):>15}, "
+        f"Alpha: {result['alpha']:>8.4f}, "
+        f"CV Score: {result['mean_test_score']:.3f} ± {result['std_test_score']:.3f}, "
+        f"Train Score: {result['mean_train_score']:.3f}, "
+        f"Gap: {overfitting_gap:>5.3f}"
+    )
