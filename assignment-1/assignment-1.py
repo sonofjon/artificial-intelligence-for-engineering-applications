@@ -6,7 +6,8 @@ ANN example for classification of Auto MPG dataset.
 import matplotlib.pyplot as plt
 import numpy as np
 from matlab_confusion_matrix import plot_ml_confusion_matrices
-from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import MinMaxScaler
 
@@ -180,6 +181,15 @@ print(f"Test accuracy: {net.score(x_test, t_test):.4f}")
 y_train_pred = net.predict(x_train)
 y_val_pred = net.predict(x_val)
 y_test_pred = net.predict(x_test)
+
+# Detailed per-class performance analysis
+class_labels = ["American", "European", "Japanese"]
+print("\nDetailed test set performance:")
+print(
+    classification_report(
+        t_test, y_test_pred, target_names=class_labels, digits=4,
+    )
+)
 
 # Plot confusion matrices
 fig, axes = plt.subplots(2, 2, figsize=(8, 8))
