@@ -317,3 +317,22 @@ if results:
     print(f"Training accuracy: {best_result['train_accuracy']:.4f}")
     print(f"Test accuracy: {best_result['test_accuracy']:.4f}")
     print(f"Iterations: {best_result['iterations']}")
+
+    # Sort all results by test accuracy and get top 20
+    sorted_results = sorted(results, key=lambda x: x["test_accuracy"], reverse=True)
+    top_20_results = sorted_results[:20]
+
+    print(f"\n" + "=" * 80)
+    print("TOP 20 CONFIGURATIONS BY TEST ACCURACY")
+    print("=" * 80)
+
+    for i, result in enumerate(top_20_results, 1):
+        print(
+            f"Rank {i:>2}: Solver: {result['solver']:>6}, "
+            f"Hidden: {str(result['hidden_layers']):>15}, "
+            f"Alpha: {result['alpha']:>8.4f}, "
+            f"Test split: {result['test_split']:.1f}, "
+            f"Train acc: {result['train_accuracy']:.3f}, "
+            f"Test acc: {result['test_accuracy']:.3f}, "
+            f"Iterations: {result['iterations']}"
+        )
