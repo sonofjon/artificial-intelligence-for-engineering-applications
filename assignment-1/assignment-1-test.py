@@ -5,12 +5,12 @@
 # Breast cancer dataset
 
 from sklearn.neural_network import MLPClassifier
+from matlab_confusion_matrix import plot_ml_results_confusion_matrices
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler
 import numpy as np
 from scipy.io import loadmat
 import matplotlib.pyplot as plt
-from matlab_confusion_matrix import create_confusion_matrix_figure
 
 # Load the breast cancer dataset
 data = loadmat("BreastCancerDataset.mat")
@@ -94,38 +94,21 @@ print(f"Training accuracy: {net.score(x_train, t_train):.4f}")
 print(f"Validation accuracy: {net.score(x_val, t_val):.4f}")
 print(f"Test accuracy: {net.score(x_test, t_test):.4f}")
 
-# Plot confusion matrices for training, validation, and test sets using generalized module
 # Generate predictions for all datasets
 y_train_pred = net.predict(x_train)
 y_val_pred = net.predict(x_val)
 y_test_pred = net.predict(x_test)
 
-# Combine all data for "All" confusion matrix
-x_all = np.vstack([x_train, x_val, x_test])
-t_all = np.hstack([t_train, t_val, t_test])
-y_all_pred = net.predict(x_all)
-
-# Create datasets and titles for the confusion matrices
-datasets = [
-    (t_train, y_train_pred),
-    (t_val, y_val_pred),
-    (t_test, y_test_pred),
-    (t_all, y_all_pred)
-]
-
-titles = [
-    'Training Confusion Matrix',
-    'Validation Confusion Matrix',
-    'Test Confusion Matrix',
-    'All Confusion Matrix'
-]
-
-# Create the figure with all confusion matrices using the generalized module
-fig, axes = create_confusion_matrix_figure(
-    datasets,
-    titles,
+# Plot confusion matrices
+fig, axes = plot_ml_results_confusion_matrices(
+    t_train,
+    y_train_pred,  # Training results
+    t_val,
+    y_val_pred,  # Validation results
+    t_test,
+    y_test_pred,  # Test results
     figsize=(6, 6),
-    save_path='assignment-1-test-confusion-matrix.pdf'
+    save_path="assignment-1-test-confusion-matrix.pdf",
 )
 
 plt.show()
