@@ -215,14 +215,27 @@ print("=" * 60)
 
 # Different solvers to try
 solvers = ["adam", "lbfgs", "sgd"]
+# solvers = ["adam"]
+# solvers = ["lbfgs"]
 
 # Different hidden layer configurations
 hidden_configs = [
+    # (3,),  # Single layer with 10 neurons
+    (5,),  # Single layer with 10 neurons
+    (7,),  # Single layer with 10 neurons
     (10,),  # Single layer with 10 neurons
+    (15,),  # Single layer with 10 neurons
     (20,),  # Single layer with 20 neurons
+    (30,),  # Larger single layer
+    (10, 5),  # Two layers
     (15, 10),  # Two layers
-    (20, 15),  # Two layers
-    (15, 20, 10),  # Three layers
+    (30, 20),  # Even larger two layers
+    (15, 20, 10),  # Three layers - current best
+    (20, 25, 15),  # Larger three layers
+    (25, 30, 20),  # Even larger three layers
+    (30, 40, 25),  # Much larger three layers
+    (15, 25, 20, 10),  # Four layers
+    (20, 30, 25, 15),  # Larger four layers
 ]
 
 # Different train/test splits
