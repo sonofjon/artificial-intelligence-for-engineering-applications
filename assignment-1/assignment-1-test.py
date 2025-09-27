@@ -1,16 +1,14 @@
-# Engineers 4.0
-#
-# ANN example for classification in Python
-#
-# Breast cancer dataset
+"""Assignment 1.
 
-from sklearn.neural_network import MLPClassifier
-from matlab_confusion_matrix import plot_ml_results_confusion_matrices
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import MinMaxScaler
-import numpy as np
-from scipy.io import loadmat
+ANN example for classification of breast cancer dataset.
+"""
+
 import matplotlib.pyplot as plt
+from matlab_confusion_matrix import plot_ml_results_confusion_matrices
+from scipy.io import loadmat
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import MinMaxScaler
 
 # Load the breast cancer dataset
 data = loadmat("BreastCancerDataset.mat")
@@ -70,10 +68,16 @@ net = MLPClassifier(
 # Training set: 70%, Validation+Test set: 30%
 # Then split the 30% into Validation: 15% and Test: 15%
 x_train, x_temp, t_train, t_temp = train_test_split(
-    x, t, test_size=0.30, random_state=42
+    x,
+    t,
+    test_size=0.30,
+    random_state=42,
 )
 x_val, x_test, t_val, t_test = train_test_split(
-    x_temp, t_temp, test_size=0.50, random_state=42
+    x_temp,
+    t_temp,
+    test_size=0.50,
+    random_state=42,
 )
 
 # Train the Network
