@@ -4,7 +4,7 @@ ANN example for classification of breast cancer dataset.
 """
 
 import matplotlib.pyplot as plt
-from matlab_confusion_matrix import plot_ml_results_confusion_matrices
+from matlab_confusion_matrix import plot_ml_confusion_matrices
 from scipy.io import loadmat
 from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPClassifier
@@ -43,6 +43,7 @@ net = MLPClassifier(
     max_iter=1000,
     random_state=42,
 )
+
 # Two hidden layer NN
 # hidden_layer_size1 = 22
 # hidden_layer_size2 = 20
@@ -58,7 +59,11 @@ net = MLPClassifier(
 # hidden_layer_size2 = 20
 # hidden_layer_size3 = 25
 # net = MLPClassifier(
-#     hidden_layer_sizes=(hidden_layer_size1, hidden_layer_size2, hidden_layer_size3),
+#     hidden_layer_sizes=(
+#         hidden_layer_size1,
+#         hidden_layer_size2,
+#         hidden_layer_size3,
+#     ),
 #     solver=solver,
 #     max_iter=1000,
 #     random_state=42,
@@ -104,16 +109,25 @@ y_val_pred = net.predict(x_val)
 y_test_pred = net.predict(x_test)
 
 # Plot confusion matrices
-fig, axes = plot_ml_results_confusion_matrices(
+fig, axes = plt.subplots(2, 2, figsize=(8, 8))
+
+plot_ml_confusion_matrices(
     t_train,
     y_train_pred,  # Training results
     t_val,
     y_val_pred,  # Validation results
     t_test,
     y_test_pred,  # Test results
-    figsize=(6, 6),
-    save_path="assignment-1-test-confusion-matrix.pdf",
+    axes=axes,
     class_labels=["Benign", "Malignant"],
 )
+
+plt.tight_layout()
+plt.savefig(
+    "assignment-1-test-confusion-matrix.pdf",
+    format="pdf",
+    bbox_inches="tight",
+)
+print("Confusion matrices saved as 'assignment-1-test-confusion-matrix.pdf'")
 
 plt.show()

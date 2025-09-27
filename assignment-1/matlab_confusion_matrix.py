@@ -5,13 +5,12 @@ MATLAB's appearance and functionality, including precision/recall summaries
 and dual-color percentage displays.
 """
 
-import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Rectangle
 from sklearn.metrics import confusion_matrix
 
 
-def plot_matlab_style_confusion_matrix(
+def plot_confusion_matrix(
     y_true,
     y_pred,
     ax,
@@ -24,6 +23,11 @@ def plot_matlab_style_confusion_matrix(
 ):
     """Create a MATLAB-style confusion matrix with precision/recall summaries.
 
+    Supports any number of classes with dynamic (N+1) x (N+1) layout where N
+    is the number of classes. The extra row shows precision per class, the
+    extra column shows recall per class, and the corner shows overall
+    accuracy.
+
     Parameters:
     -----------
     y_true : array-like
@@ -35,13 +39,14 @@ def plot_matlab_style_confusion_matrix(
     title : str, optional
         Title for the confusion matrix (default: "Confusion Matrix")
     class_labels : list or None, optional
-        Labels for classes. If None, uses ['1', '2'] for binary classification
+        Labels for classes. If None, uses ['1', '2', '3', ...] based on
+        unique classes
     colors : dict or None, optional
         Color scheme dictionary with keys: 'correct', 'incorrect', 'summary'
         If None, uses MATLAB-style colors
     font_sizes : dict or None, optional
         Font sizes dictionary with keys: 'text', 'title', 'axis_labels',
-        'tick_labels'.  If None, uses default sizes
+        'tick_labels'. If None, uses default sizes
     show_percentages : bool, optional
         Whether to show percentages in confusion matrix cells (default: True)
     show_counts : bool, optional
@@ -55,8 +60,7 @@ def plot_matlab_style_confusion_matrix(
     Raises:
     -------
     ValueError
-        If y_true and y_pred have different lengths or if not binary
-        classification
+        If y_true and y_pred have different lengths
     """
     # Validate inputs
     if len(y_true) != len(y_pred):
@@ -66,14 +70,12 @@ def plot_matlab_style_confusion_matrix(
     # Get raw confusion matrix
     cm_raw = confusion_matrix(y_true, y_pred)
 
-    # Check if binary classification
-    if cm_raw.shape != (2, 2):
-        msg = "Currently only supports binary classification (2x2 confusion matrix)"
-        raise ValueError(msg)
+    # Determine number of classes
+    n_classes = cm_raw.shape[0]
 
     # Set default parameters
     if class_labels is None:
-        class_labels = ["1", "2"]
+        class_labels = [str(i + 1) for i in range(n_classes)]
 
     if colors is None:
         colors = {
@@ -90,122 +92,80 @@ def plot_matlab_style_confusion_matrix(
             "tick_labels": 9,
         }
 
-    # Calculate metrics
-    tn, fp, fn, tp = cm_raw.ravel()
+    # Calculate per-class metrics
+    precision = np.zeros(n_classes)
+    recall = np.zeros(n_classes)
 
-    # Calculate precision, recall, and accuracy for each class
-    # For binary classification with classes 0 and 1:
-    recall_class0 = tn / (tn + fn) if (tn + fn) > 0 else 0  # Class 0 recall
-    recall_class1 = tp / (tp + fn) if (tp + fn) > 0 else 0  # Class 1 recall
+    for i in range(n_classes):
+        # Precision: TP / (TP + FP) = diagonal / column sum
+        col_sum = cm_raw[:, i].sum()
+        precision[i] = cm_raw[i, i] / col_sum if col_sum > 0 else 0
 
-    precision_class0 = (
-        tn / (tn + fp) if (tn + fp) > 0 else 0
-    )  # Class 0 precision
-    precision_class1 = (
-        tp / (tp + fp) if (tp + fp) > 0 else 0
-    )  # Class 1 precision
+        # Recall: TP / (TP + FN) = diagonal / row sum
+        row_sum = cm_raw[i, :].sum()
+        recall[i] = cm_raw[i, i] / row_sum if row_sum > 0 else 0
 
-    overall_accuracy = (tp + tn) / (tp + tn + fp + fn)
+    # Overall accuracy
+    overall_accuracy = np.trace(cm_raw) / cm_raw.sum()
 
-    # Set up the plot area for 3x3 grid
-    ax.set_xlim(-0.5, 2.5)
-    ax.set_ylim(-0.5, 2.5)
+    # Set up the plot area for (N+1) x (N+1) grid
+    ax.set_xlim(-0.5, n_classes + 0.5)
+    ax.set_ylim(-0.5, n_classes + 0.5)
     ax.invert_yaxis()
 
-    # Draw colored rectangles for the 3x3 grid
-    # Main confusion matrix cells (2x2)
-    ax.add_patch(
-        Rectangle(
-            (-0.5, -0.5),
-            1,
-            1,
-            facecolor=colors["correct"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # tn
-    ax.add_patch(
-        Rectangle(
-            (0.5, -0.5),
-            1,
-            1,
-            facecolor=colors["incorrect"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # fp
-    ax.add_patch(
-        Rectangle(
-            (-0.5, 0.5),
-            1,
-            1,
-            facecolor=colors["incorrect"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # fn
-    ax.add_patch(
-        Rectangle(
-            (0.5, 0.5),
-            1,
-            1,
-            facecolor=colors["correct"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # tp
+    # Draw colored rectangles for main confusion matrix (N x N)
+    for i in range(n_classes):
+        for j in range(n_classes):
+            # Choose color: diagonal (correct) vs off-diagonal (incorrect)
+            color = colors["correct"] if i == j else colors["incorrect"]
+            ax.add_patch(
+                Rectangle(
+                    (j - 0.5, i - 0.5),
+                    1,
+                    1,
+                    facecolor=color,
+                    edgecolor="black",
+                    linewidth=1,
+                )
+            )
 
-    # Summary cells (precision/recall/accuracy)
+    # Draw summary rectangles for precision (bottom row)
+    for j in range(n_classes):
+        ax.add_patch(
+            Rectangle(
+                (j - 0.5, n_classes - 0.5),
+                1,
+                1,
+                facecolor=colors["summary"],
+                edgecolor="black",
+                linewidth=1,
+            )
+        )
+
+    # Draw summary rectangles for recall (right column)
+    for i in range(n_classes):
+        ax.add_patch(
+            Rectangle(
+                (n_classes - 0.5, i - 0.5),
+                1,
+                1,
+                facecolor=colors["summary"],
+                edgecolor="black",
+                linewidth=1,
+            )
+        )
+
+    # Draw overall accuracy rectangle (bottom-right corner)
     ax.add_patch(
         Rectangle(
-            (1.5, -0.5),
+            (n_classes - 0.5, n_classes - 0.5),
             1,
             1,
             facecolor=colors["summary"],
             edgecolor="black",
             linewidth=1,
         )
-    )  # recall class 0
-    ax.add_patch(
-        Rectangle(
-            (1.5, 0.5),
-            1,
-            1,
-            facecolor=colors["summary"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # recall class 1
-    ax.add_patch(
-        Rectangle(
-            (-0.5, 1.5),
-            1,
-            1,
-            facecolor=colors["summary"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # precision class 0
-    ax.add_patch(
-        Rectangle(
-            (0.5, 1.5),
-            1,
-            1,
-            facecolor=colors["summary"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # precision class 1
-    ax.add_patch(
-        Rectangle(
-            (1.5, 1.5),
-            1,
-            1,
-            facecolor=colors["summary"],
-            edgecolor="black",
-            linewidth=1,
-        )
-    )  # overall accuracy
+    )
 
     # Create text content based on options
     def format_cell_text(count, total):
@@ -218,87 +178,74 @@ def plot_matlab_style_confusion_matrix(
             return f"{count / total:.1%}"
         return str(count)  # Default to counts if both are False
 
-    # Create all text objects first (minimal parameters)
+    # Create all text objects
     text_objects = []
 
-    # Main confusion matrix cell values
+    # Main confusion matrix cell values (N x N)
+    for i in range(n_classes):
+        for j in range(n_classes):
+            count = cm_raw[i, j]
+            total = cm_raw[i, :].sum()  # Row total for percentage calculation
+            text_objects.append(
+                ax.text(
+                    j,
+                    i,
+                    format_cell_text(count, total),
+                    va="center",
+                    color="black",
+                )
+            )
+
+    # Precision values (bottom row)
+    for j in range(n_classes):
+        # Precision with success/error rate display
+        text_objects.append(
+            ax.text(
+                j, n_classes, f"{precision[j]:.1%}", va="bottom", color="green"
+            )
+        )
+        text_objects.append(
+            ax.text(
+                j,
+                n_classes,
+                f"{(1 - precision[j]):.1%}",
+                va="top",
+                color="red",
+            )
+        )
+
+    # Recall values (right column)
+    for i in range(n_classes):
+        # Recall with success/error rate display
+        text_objects.append(
+            ax.text(
+                n_classes, i, f"{recall[i]:.1%}", va="bottom", color="green"
+            )
+        )
+        text_objects.append(
+            ax.text(
+                n_classes, i, f"{(1 - recall[i]):.1%}", va="top", color="red"
+            )
+        )
+
+    # Overall accuracy (bottom-right corner)
     text_objects.append(
         ax.text(
-            0,
-            0,
-            format_cell_text(tn, tn + fp),
-            va="center",
-            color="black",
+            n_classes,
+            n_classes,
+            f"{overall_accuracy:.1%}",
+            va="bottom",
+            color="green",
         )
     )
     text_objects.append(
         ax.text(
-            1,
-            0,
-            format_cell_text(fp, tn + fp),
-            va="center",
-            color="black",
+            n_classes,
+            n_classes,
+            f"{(1 - overall_accuracy):.1%}",
+            va="top",
+            color="red",
         )
-    )
-    text_objects.append(
-        ax.text(
-            0,
-            1,
-            format_cell_text(fn, fn + tp),
-            va="center",
-            color="black",
-        )
-    )
-    text_objects.append(
-        ax.text(
-            1,
-            1,
-            format_cell_text(tp, fn + tp),
-            va="center",
-            color="black",
-        )
-    )
-
-    # Precision/Recall with separate colors for success/error rates
-    # Recall for class 0
-    #   (stacked green success rate on top, red error rate on bottom)
-    text_objects.append(
-        ax.text(2, 0, f"{recall_class0:.1%}", va="bottom", color="green"),
-    )
-    text_objects.append(
-        ax.text(2, 0, f"{(1 - recall_class0):.1%}", va="top", color="red"),
-    )
-
-    # Recall for class 1
-    text_objects.append(
-        ax.text(2, 1, f"{recall_class1:.1%}", va="bottom", color="green"),
-    )
-    text_objects.append(
-        ax.text(2, 1, f"{(1 - recall_class1):.1%}", va="top", color="red"),
-    )
-
-    # Precision for class 0
-    text_objects.append(
-        ax.text(0, 2, f"{precision_class0:.1%}", va="bottom", color="green"),
-    )
-    text_objects.append(
-        ax.text(0, 2, f"{(1 - precision_class0):.1%}", va="top", color="red"),
-    )
-
-    # Precision for class 1
-    text_objects.append(
-        ax.text(1, 2, f"{precision_class1:.1%}", va="bottom", color="green"),
-    )
-    text_objects.append(
-        ax.text(1, 2, f"{(1 - precision_class1):.1%}", va="top", color="red"),
-    )
-
-    # Overall accuracy (stacked success/error rates)
-    text_objects.append(
-        ax.text(2, 2, f"{overall_accuracy:.1%}", va="bottom", color="green"),
-    )
-    text_objects.append(
-        ax.text(2, 2, f"{(1 - overall_accuracy):.1%}", va="top", color="red"),
     )
 
     # Set common text formatting for all text objects
@@ -307,62 +254,60 @@ def plot_matlab_style_confusion_matrix(
         text_obj.set_fontsize(font_sizes["text"])
         text_obj.set_fontweight("bold")
 
-    # Set up title, axis labels and ticks
+    # Set up title and axis labels
     ax.set_title(title)
-    ax.set_xticks([0, 1, 2])
-    ax.set_yticks([0, 1, 2])
-    ax.set_xticklabels([class_labels[0], class_labels[1], "Precision"])
-    ax.set_yticklabels(
-        [class_labels[0], class_labels[1], "Recall"],
-        rotation=90,
-        va="center",
-    )
     ax.set_xlabel("Target Class")
     ax.set_ylabel("Output Class")
 
-    # Adjust axis label positions to center on the 2x2 matrix.
-    # Default xlabel is typically at y=-0.1 to -0.15, ylabel at x=-0.1 to -0.15.
-    # X: Center of 2x2 matrix is at 0.5.
-    #    Normalized: (0.5-(-0.5))/3.0 = 1/3 ≈ 0.333
-    # Y: Center of 2x2 matrix is at 0.5.
-    #    Normalized: (2.5-0.5)/3.0 = 2/3 ≈ 0.667 (with inverted axis)
-    # Keep default Y spacing, adjust X centering
-    ax.xaxis.set_label_coords(0.333, -0.12)
-    # Keep default X spacing, adjust Y centering
-    ax.yaxis.set_label_coords(-0.12, 0.667)
+    # Create tick positions and labels
+    tick_positions = [*list(range(n_classes)), n_classes]
+    x_labels = [*class_labels, "Recall"]
+    y_labels = [*class_labels, "Precision"]
 
-    # Set title font size separately
+    ax.set_xticks(tick_positions)
+    ax.set_yticks(tick_positions)
+    ax.set_xticklabels(x_labels)
+    ax.set_yticklabels(y_labels, rotation=90, va="center")
+
+    # Adjust axis label positions to center on the N x N matrix
+    # Coordinate system: X and Y both range from -0.5 to (n_classes + 0.5)
+    # Center of N x N matrix is at (n_classes-1)/2
+    # Normalize to [0,1]: (position - (-0.5)) / (total_range)
+    center_pos = (n_classes - 1) / 2
+    total_range = n_classes + 1  # From -0.5 to (n_classes + 0.5)
+
+    x_normalized = (center_pos - (-0.5)) / total_range
+    y_normalized = 1 - ((center_pos - (-0.5)) / total_range)  # Inverted axis
+
+    ax.xaxis.set_label_coords(x_normalized, -0.12)
+    ax.yaxis.set_label_coords(-0.12, y_normalized)
+
+    # Set font sizes
     ax.title.set_fontsize(font_sizes["title"])
-
-    # Set tick label font sizes separately
     ax.tick_params(
-        axis="both",
-        which="major",
-        labelsize=font_sizes["tick_labels"],
+        axis="both", which="major", labelsize=font_sizes["tick_labels"],
     )
-
-    # Set axis label font sizes separately
     ax.xaxis.label.set_fontsize(font_sizes["axis_labels"])
     ax.yaxis.label.set_fontsize(font_sizes["axis_labels"])
 
     return ax
 
 
-def plot_ml_results_confusion_matrices(
+def plot_ml_confusion_matrices(
     y_true_train,
     y_pred_train,
     y_true_val,
     y_pred_val,
     y_true_test,
     y_pred_test,
-    figsize=(6, 6),
-    save_path=None,
+    axes,
     class_labels=None,
 ):
-    """Plot confusion matrices for machine learning results.
+    """Plot confusion matrices for machine learning results to provided axes.
 
-    Takes individual train/validation/test results and automatically creates
-    the standard 2x2 layout with Training/Validation/Test/All matrices.
+    Takes individual train/validation/test results and plots them to a 2x2
+    subplot layout with Training/Validation/Test/All matrices. Each confusion
+    matrix supports any number of classes (2x2, 3x3, 4x4, etc.).
 
     Parameters:
     -----------
@@ -378,28 +323,30 @@ def plot_ml_results_confusion_matrices(
         True labels for test set
     y_pred_test : array-like
         Predicted labels for test set
-    figsize : tuple, optional
-        Figure size (width, height) in inches (default: (6, 6))
-    save_path : str or None, optional
-        If provided, saves the figure to this path
+    axes : array-like of matplotlib.axes.Axes
+        2x2 array of axes objects to plot to (e.g., from plt.subplots(2, 2))
     class_labels : list or None, optional
-        Labels for classes (e.g., ['Benign', 'Malignant'])
+        Labels for classes (e.g., ['Benign', 'Malignant'] for 2-class or
+        ['A', 'B', 'C'] for 3-class problems). If None, uses ['1', '2', ...]
 
     Returns:
     --------
-    tuple
-        (fig, axes) - matplotlib figure and axes objects
+    array-like
+        The axes objects that were plotted to
 
     Example:
     --------
-    # After training your model:
-    fig, axes = plot_ml_results_confusion_matrices(
-        t_train, model.predict(x_train),    # Training results
-        t_val, model.predict(x_val),        # Validation results
-        t_test, model.predict(x_test),      # Test results
-        save_path='results.pdf'
-    )
+    # Create figure and axes
+    fig, axes = plt.subplots(2, 2, figsize=(8, 8))
 
+    # Plot to the provided axes
+    plot_ml_confusion_matrices(
+        t_train, y_train_pred,    # Training results
+        t_val, y_val_pred,        # Validation results
+        t_test, y_test_pred,      # Test results
+        axes=axes,
+        class_labels=['Class A', 'Class B', 'Class C']
+    )
     """
     # Create combined "All" dataset
     y_true_all = np.hstack([y_true_train, y_true_val, y_true_test])
@@ -420,25 +367,17 @@ def plot_ml_results_confusion_matrices(
         "All Confusion Matrix",
     ]
 
-    # Create 2x2 subplot layout
-    fig, axes = plt.subplots(2, 2, figsize=figsize)
-    axes = axes.flatten()
+    # Flatten axes array for easy indexing
+    axes_flat = axes.flatten()
 
-    # Create each confusion matrix
+    # Create each confusion matrix using the core function
     for i, ((y_true, y_pred), title) in enumerate(zip(datasets, titles)):
-        plot_matlab_style_confusion_matrix(
+        plot_confusion_matrix(
             y_true,
             y_pred,
-            axes[i],
+            axes_flat[i],
             title,
             class_labels=class_labels,
         )
 
-    plt.tight_layout()
-
-    # Save if path provided
-    if save_path:
-        plt.savefig(save_path, format="pdf", bbox_inches="tight")
-        print(f"Confusion matrices saved as '{save_path}'")
-
-    return fig, axes
+    return axes
