@@ -107,30 +107,28 @@ x = scaler.fit_transform(x)
 
 # Create a Pattern Recognition Network
 # Single hidden layer NN
-# hidden_layer_size = 10  # check for different number of hidden layer neurons
+# hidden_layer_size = 7  # check for different number of hidden layer neurons
 # net = MLPClassifier(
 #     hidden_layer_sizes=(hidden_layer_size,),
 #     solver="lbfgs",
 #     max_iter=5000,  # Increased for better convergence
-#     alpha=0.1,  # L2 regularization
 #     random_state=42,
 # )
 
 # Two hidden layer NN
 # hidden_layer_size1 = 10
-# hidden_layer_size2 = 5
+# hidden_layer_size2 = 7
 # net = MLPClassifier(
 #     hidden_layer_sizes=(hidden_layer_size1, hidden_layer_size2),
 #     solver="lbfgs",
 #     max_iter=5000,  # Increased for better convergence
-#     alpha=0.1,  # L2 regularization
 #     random_state=42,
 # )
 
 # Three hidden layer NN
-hidden_layer_size1 = 15
-hidden_layer_size2 = 20
-hidden_layer_size3 = 10
+hidden_layer_size1 = 10
+hidden_layer_size2 = 15
+hidden_layer_size3 = 7
 net = MLPClassifier(
     hidden_layer_sizes=(
         hidden_layer_size1,
