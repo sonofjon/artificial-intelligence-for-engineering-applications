@@ -104,42 +104,43 @@ x = scaler.fit_transform(x)
 #   - 'lbfgs' - Limited-memory BFGS (common for smaller datasets, < 1000 samples)
 #   - 'sgd' - Stochastic gradient descent (used for larger datasets or when
 #             memory is constrained
-solver = "adam"
 
 # Create a Pattern Recognition Network
 # Single hidden layer NN
-hidden_layer_size = 10  # check for different number of hidden layer neurons
-net = MLPClassifier(
-    hidden_layer_sizes=(hidden_layer_size,),
-    solver=solver,
-    max_iter=1000,
-    random_state=42,
-)
+# hidden_layer_size = 10  # check for different number of hidden layer neurons
+# net = MLPClassifier(
+#     hidden_layer_sizes=(hidden_layer_size,),
+#     solver="lbfgs",
+#     max_iter=5000,  # Increased for better convergence
+#     alpha=0.1,  # L2 regularization
+#     random_state=42,
+# )
 
 # Two hidden layer NN
-# hidden_layer_size1 = 22
-# hidden_layer_size2 = 20
+# hidden_layer_size1 = 10
+# hidden_layer_size2 = 5
 # net = MLPClassifier(
 #     hidden_layer_sizes=(hidden_layer_size1, hidden_layer_size2),
-#     solver=solver,
+#     solver="lbfgs",
 #     max_iter=5000,  # Increased for better convergence
+#     alpha=0.1,  # L2 regularization
 #     random_state=42,
 # )
 
 # Three hidden layer NN
-# hidden_layer_size1 = 15
-# hidden_layer_size2 = 20
-# hidden_layer_size3 = 25
-# net = MLPClassifier(
-#     hidden_layer_sizes=(
-#         hidden_layer_size1,
-#         hidden_layer_size2,
-#         hidden_layer_size3,
-#     ),
-#     solver=solver,
-#     max_iter=1000,
-#     random_state=42,
-# )
+hidden_layer_size1 = 15
+hidden_layer_size2 = 20
+hidden_layer_size3 = 10
+net = MLPClassifier(
+    hidden_layer_sizes=(
+        hidden_layer_size1,
+        hidden_layer_size2,
+        hidden_layer_size3,
+    ),
+    solver="adam",
+    max_iter=5000,  # increased for better convergence
+    random_state=42,
+)
 
 # Division of Data for Training, Validation, Testing
 # Training set: 70%, Validation+Test set: 30%
