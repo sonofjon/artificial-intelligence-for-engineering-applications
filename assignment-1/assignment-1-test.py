@@ -113,6 +113,7 @@ fig, axes = plot_ml_results_confusion_matrices(
     y_test_pred,  # Test results
     figsize=(6, 6),
     save_path="assignment-1-test-confusion-matrix.pdf",
+    class_labels=["Benign", "Malignant"],
 )
 
 plt.show()

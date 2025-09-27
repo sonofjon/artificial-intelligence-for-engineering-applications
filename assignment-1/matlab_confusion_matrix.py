@@ -40,7 +40,7 @@ def plot_matlab_style_confusion_matrix(
         Color scheme dictionary with keys: 'correct', 'incorrect', 'summary'
         If None, uses MATLAB-style colors
     font_sizes : dict or None, optional
-        Font sizes dictionary with keys: 'text', 'title', 'labels'
+        Font sizes dictionary with keys: 'text', 'title', 'axis_labels', 'tick_labels'
         If None, uses default sizes
     show_percentages : bool, optional
         Whether to show percentages in confusion matrix cells (default: True)
@@ -83,7 +83,7 @@ def plot_matlab_style_confusion_matrix(
         }
 
     if font_sizes is None:
-        font_sizes = {"text": 8, "title": 10, "labels": 9}
+        font_sizes = {"text": 8, "title": 10, "axis_labels": 10, "tick_labels": 9}
 
     # Calculate metrics
     tn, fp, fn, tp = cm_raw.ravel()
@@ -335,6 +335,7 @@ def plot_ml_results_confusion_matrices(
     y_pred_test,
     figsize=(6, 6),
     save_path=None,
+    class_labels=None,
 ):
     """Plot confusion matrices for machine learning results.
 
@@ -403,7 +404,7 @@ def plot_ml_results_confusion_matrices(
 
     # Create each confusion matrix
     for i, ((y_true, y_pred), title) in enumerate(zip(datasets, titles)):
-        plot_matlab_style_confusion_matrix(y_true, y_pred, axes[i], title)
+        plot_matlab_style_confusion_matrix(y_true, y_pred, axes[i], title, class_labels=class_labels)
 
     plt.tight_layout()
 
