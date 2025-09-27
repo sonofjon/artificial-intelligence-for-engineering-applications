@@ -241,61 +241,68 @@ hidden_configs = [
 # Different train/test splits
 test_splits = [0.2, 0.3, 0.4]
 
+# Regularization parameters to try
+alpha_values = [0.0001, 0.001, 0.01, 0.1]  # L2 regularization strength
+# alpha_values = [0.0001]  # Default value
+# alpha_values = [0.1]
+
 # Store results for comparison
 results = []
 
 for solver_name in solvers:
     for hidden_config in hidden_configs:
         for test_split in test_splits:
-            try:
-                # Create network with current configuration
-                net_exp = MLPClassifier(
-                    hidden_layer_sizes=hidden_config,
-                    solver=solver_name,
-                    max_iter=1000,
-                    random_state=42,
-                )
-
-                # Split data with current test split
-                x_train_exp, x_test_exp, t_train_exp, t_test_exp = (
-                    train_test_split(
-                        x,
-                        t,
-                        test_size=test_split,
+            for alpha in alpha_values:
+                try:
+                    net_exp = MLPClassifier(
+                        hidden_layer_sizes=hidden_config,
+                        solver=solver_name,
+                        max_iter=5000,
+                        alpha=alpha,  # L2 regularization
                         random_state=42,
-                        stratify=t,
+                        )
+
+                    # Split data with current test split
+                    x_train_exp, x_test_exp, t_train_exp, t_test_exp = (
+                        train_test_split(
+                            x,
+                            t,
+                            test_size=test_split,
+                            random_state=42,
+                            stratify=t,
+                        )
                     )
-                )
 
-                # Train and evaluate
-                net_exp.fit(x_train_exp, t_train_exp)
-                train_acc = net_exp.score(x_train_exp, t_train_exp)
-                test_acc = net_exp.score(x_test_exp, t_test_exp)
+                    # Train and evaluate
+                    net_exp.fit(x_train_exp, t_train_exp)
+                    train_acc = net_exp.score(x_train_exp, t_train_exp)
+                    test_acc = net_exp.score(x_test_exp, t_test_exp)
 
-                # Store results
-                results.append(
-                    {
-                        "solver": solver_name,
-                        "hidden_layers": hidden_config,
-                        "test_split": test_split,
-                        "train_accuracy": train_acc,
-                        "test_accuracy": test_acc,
-                        "iterations": net_exp.n_iter_,
-                    }
-                )
+                    # Store results
+                    results.append(
+                        {
+                            "solver": solver_name,
+                            "hidden_layers": hidden_config,
+                            "test_split": test_split,
+                            "alpha": alpha,
+                            "train_accuracy": train_acc,
+                            "test_accuracy": test_acc,
+                            "iterations": net_exp.n_iter_,
+                        }
+                    )
 
-                print(
-                    f"Solver: {solver_name:>6}, Hidden: {str(hidden_config):>12}, "
-                    f"Test split: {test_split:.1f}, Train acc: {train_acc:.3f}, "
-                    f"Test acc: {test_acc:.3f}, Iterations: {net_exp.n_iter_}"
-                )
+                    print(
+                        f"Solver: {solver_name:>6}, Hidden: {str(hidden_config):>12}, "
+                        f"Test split: {test_split:.1f}, Alpha: {alpha:.4f}, "
+                        f"Train acc: {train_acc:.3f}, Test acc: {test_acc:.3f}, "
+                        f"Iterations: {net_exp.n_iter_}"
+                    )
 
-            except Exception as e:
-                print(
-                    f"Failed configuration - Solver: {solver_name}, "
-                    f" Hidden: {hidden_config}, "
-                    f"Test split: {test_split} - Error: {e}"
-                )
+                except Exception as e:
+                    print(
+                        f"Failed - Solver: {solver_name}, Hidden: {hidden_config}, "
+                        f"Test split: {test_split}, Alpha: {alpha} - Error: {e}"
+                    )
 
 # Find and display best configuration
 if results:
@@ -306,6 +313,7 @@ if results:
     print(f"Solver: {best_result['solver']}")
     print(f"Hidden layers: {best_result['hidden_layers']}")
     print(f"Test split: {best_result['test_split']}")
+    print(f"Alpha (L2 regularization): {best_result['alpha']}")
     print(f"Training accuracy: {best_result['train_accuracy']:.4f}")
     print(f"Test accuracy: {best_result['test_accuracy']:.4f}")
     print(f"Iterations: {best_result['iterations']}")
