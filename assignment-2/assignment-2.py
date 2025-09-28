@@ -6,7 +6,11 @@ ANN example for regression of Auto MPG dataset.
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.model_selection import (
+    GridSearchCV,
+    ShuffleSplit,
+    train_test_split,
+)
 from sklearn.neural_network import MLPRegressor
 from sklearn.preprocessing import MinMaxScaler
 
@@ -492,11 +496,15 @@ param_grid = {
     "alpha": alpha_values,
 }
 
+# Use shuffled folds (instead of sequential) and match uncertainty analysis:
+# 85% train, 15% test
+cv_splitter = ShuffleSplit(n_splits=20, test_size=0.15, random_state=42)
+
 # Create GridSearchCV using the parameter variables
 grid_search = GridSearchCV(
     MLPRegressor(max_iter=model_max_iter, random_state=model_random_state),
     param_grid,
-    cv=cv_folds,
+    cv=cv_splitter,
     scoring=cv_scoring,
     n_jobs=cv_n_jobs,
     verbose=cv_verbose,
