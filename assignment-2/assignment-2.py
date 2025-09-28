@@ -501,8 +501,9 @@ param_grid = {
 cv_splitter = ShuffleSplit(n_splits=20, test_size=0.15, random_state=42)
 
 # Create GridSearchCV using the parameter variables
+#   Use higher max_iter since some combinations need more iterations
 grid_search = GridSearchCV(
-    MLPRegressor(max_iter=model_max_iter, random_state=model_random_state),
+    MLPRegressor(max_iter=5*model_max_iter, random_state=model_random_state),
     param_grid,
     cv=cv_splitter,
     scoring=cv_scoring,
