@@ -10,6 +10,9 @@ from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.neural_network import MLPRegressor
 from sklearn.preprocessing import MinMaxScaler
 
+# Configure matplotlib to keep plot windows open
+plt.ion()
+
 
 def load_auto_mpg_data(use_onehot_origin=False):
     """Load and preprocess the auto MPG dataset for MPG regression.
@@ -294,7 +297,7 @@ plt.savefig(
 print("Regression results saved as 'assignment-2-regression-results.pdf'")
 
 plt.show()
-
+plt.pause(0.1)  # Hack to force matplotlib to display the window
 
 
 # =============================================================================
