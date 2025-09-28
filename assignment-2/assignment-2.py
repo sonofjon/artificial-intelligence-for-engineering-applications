@@ -162,22 +162,28 @@ x = scaler.fit_transform(x)
 # =============================================================================
 
 # Single hidden layer NN
-# model_hidden_layers = (7,)  # One layer
-# model_solver = "lbfgs"
-# model_max_iter = 5000
-# model_random_state = 42
+model_hidden_layers = (15,)  # One layer
+model_solver = "sgd"
+model_max_iter = 5000
+model_random_state = 42
 
 # Two hidden layer NN
-# model_hidden_layers = (10, 7)  # Two layers
-# model_solver = "lbfgs"
+# model_hidden_layers = (7, 5)  # Two layers
+# model_solver = "sgd"
 # model_max_iter = 5000
 # model_random_state = 42
 
 # Three hidden layer NN
-model_hidden_layers = (10, 15, 7)  # Three layers
-model_solver = "adam"
-model_max_iter = 5000
-model_random_state = 42
+# model_hidden_layers = (20, 30, 15)  # Three layers
+# model_solver = "adam"
+# model_max_iter = 5000
+# model_random_state = 42
+
+# Three hidden layer NN
+# model_hidden_layers = (15, 30, 20, 10)  # Four layers
+# model_solver = "adam"
+# model_max_iter = 5000
+# model_random_state = 42
 
 # =============================================================================
 
