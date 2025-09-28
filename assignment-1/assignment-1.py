@@ -6,7 +6,7 @@ ANN example for classification of Auto MPG dataset.
 import matplotlib.pyplot as plt
 import numpy as np
 from matlab_confusion_matrix import plot_ml_confusion_matrices
-from sklearn.metrics import classification_report
+from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import MinMaxScaler
@@ -99,46 +99,45 @@ print(
 scaler = MinMaxScaler()
 x = scaler.fit_transform(x)
 
+# =============================================================================
+# Shared Model Configuration
+# These parameters are reused across main training, uncertainty analysis,
+# and hyperparameter optimization to ensure consistency.
+#
 # Choose a Training Function
 #   For MLPClassifier solver options, see scikit-learn documentation
 #   - 'adam' - Adam optimizer (popular default choice, works well in most cases)
 #   - 'lbfgs' - Limited-memory BFGS (common for smaller datasets, < 1000 samples)
 #   - 'sgd' - Stochastic gradient descent (used for larger datasets or when
 #             memory is constrained
+# =============================================================================
 
-# Create a Pattern Recognition Network
 # Single hidden layer NN
-# hidden_layer_size = 7  # check for different number of hidden layer neurons
-# net = MLPClassifier(
-#     hidden_layer_sizes=(hidden_layer_size,),
-#     solver="lbfgs",
-#     max_iter=5000,  # Increased for better convergence
-#     random_state=42,
-# )
+# model_hidden_layers = (7,)  # One layer
+# model_solver = "lbfgs"
+# model_max_iter = 5000
+# model_random_state = 42
 
 # Two hidden layer NN
-# hidden_layer_size1 = 10
-# hidden_layer_size2 = 7
-# net = MLPClassifier(
-#     hidden_layer_sizes=(hidden_layer_size1, hidden_layer_size2),
-#     solver="lbfgs",
-#     max_iter=5000,  # Increased for better convergence
-#     random_state=42,
-# )
+# model_hidden_layers = (10, 7)  # Two layers
+# model_solver = "lbfgs"
+# model_max_iter = 5000
+# model_random_state = 42
 
 # Three hidden layer NN
-hidden_layer_size1 = 10
-hidden_layer_size2 = 15
-hidden_layer_size3 = 7
+model_hidden_layers = (10, 15, 7)  # Three layers
+model_solver = "adam"
+model_max_iter = 5000
+model_random_state = 42
+
+# =============================================================================
+
+# Create a Pattern Recognition Network
 net = MLPClassifier(
-    hidden_layer_sizes=(
-        hidden_layer_size1,
-        hidden_layer_size2,
-        hidden_layer_size3,
-    ),
-    solver="adam",
-    max_iter=5000,  # increased for better convergence
-    random_state=42,
+    hidden_layer_sizes=model_hidden_layers,
+    solver=model_solver,
+    max_iter=model_max_iter,
+    random_state=model_random_state,
 )
 
 # Division of Data for Training, Validation, Testing
@@ -217,6 +216,130 @@ plt.show()
 
 
 # =============================================================================
+# Uncertainty Analysis using Multiple Random Splits
+#
+# Trains and evaluates the same model architecture 20 times, each time with
+# a different random selection of which cars go into train/validation/test
+# sets.  Uses different random_state values (0, 1, 2, ..., 19) to create
+# different random subsets from the same 398 total cars. This quantifies how
+# much performance varies just due to which specific cars happen to be
+# selected for testing, helping identify whether performance differences are
+# real improvements or just statistical luck.
+# =============================================================================
+
+# Configuration for uncertainty analysis
+run_uncertainty_analysis = True  # Set to True to enable uncertainty analysis
+n_splits = 20  # Number of different train/test splits to try
+# Uses same 3-way split: 70% train, 15% val, 15% test
+
+# Execute uncertainty analysis if enabled
+if not run_uncertainty_analysis:
+    exit()
+
+print("\n" + "=" * 60)
+print("Uncertainty Analysis (Multiple Random Splits)")
+print("=" * 60)
+
+# Create model using the same configuration as main training
+uncertainty_model = MLPClassifier(
+    hidden_layer_sizes=model_hidden_layers,
+    solver=model_solver,
+    max_iter=model_max_iter,
+    random_state=model_random_state,
+)
+
+# Store results from multiple splits
+accuracies = []
+american_recalls = []
+european_recalls = []
+japanese_recalls = []
+american_precisions = []
+european_precisions = []
+japanese_precisions = []
+
+for split_num in range(n_splits):
+        # Different 3-way split each iteration (matches main training procedure)
+        # Step 1: 70% train, 30% temp
+        x_split_train, x_split_temp, t_split_train, t_split_temp = (
+            train_test_split(
+                x, t, test_size=0.30, random_state=split_num, stratify=t,
+            )
+        )
+        # Step 2: Split the 30% into 15% validation + 15% test
+        x_split_val, x_split_test, t_split_val, t_split_test = (
+            train_test_split(
+                x_split_temp,
+                t_split_temp,
+                test_size=0.50,
+                random_state=split_num,
+                stratify=t_split_temp,
+            )
+        )
+
+        # Train and evaluate (same as main training: fit on train, evaluate on test)
+        uncertainty_model.fit(x_split_train, t_split_train)
+
+        # Calculate metrics
+        y_split_pred = uncertainty_model.predict(x_split_test)
+        accuracy = accuracy_score(t_split_test, y_split_pred)
+        accuracies.append(accuracy)
+
+        # Per-class metrics from classification report
+        report = classification_report(
+            t_split_test, y_split_pred, output_dict=True, zero_division=0,
+        )
+        # Recall values
+        american_recalls.append(report.get("0", {}).get("recall", 0))
+        european_recalls.append(report.get("1", {}).get("recall", 0))
+        japanese_recalls.append(report.get("2", {}).get("recall", 0))
+        # Precision values
+        american_precisions.append(report.get("0", {}).get("precision", 0))
+        european_precisions.append(report.get("1", {}).get("precision", 0))
+        japanese_precisions.append(report.get("2", {}).get("precision", 0))
+
+def print_stats(name, values):
+    """Print comprehensive statistical summary for uncertainty analysis.
+
+    Displays mean ± standard deviation, range (min-max), and 95%
+    confidence interval for a collection of metric values across
+    multiple random splits.  All values are formatted as percentages
+    with one decimal place.
+
+    Parameters
+    ----------
+    name : str
+        Descriptive name for the metric being analyzed
+    values : array-like
+        Collection of metric values from multiple train/test splits
+
+    """
+    values = np.array(values)
+    print(f"{name}:")
+    print(
+        f"  Mean ± Standard Deviation: {values.mean():.1%} ± {values.std():.1%}"
+    )
+    print(f"  Range (Min - Max): {values.min():.1%} - {values.max():.1%}")
+    print(
+        f"  95% Confidence Interval: {np.percentile(values, 2.5):.1%} - {np.percentile(values, 97.5):.1%}"
+    )
+    print()
+
+print(f"\nResults across {n_splits} different train/test splits:")
+print_stats(
+    "\nOverall Accuracy (Percentage of all cars correctly classified)",
+    accuracies,
+)
+print("Precision (How often are we right for each class?):")
+print_stats("American Precision", american_precisions)
+print_stats("European Precision", european_precisions)
+print_stats("Japanese Precision", japanese_precisions)
+print("Recall (How many of each class did we catch?):")
+print_stats("American Recall", american_recalls)
+print_stats("European Recall", european_recalls)
+print_stats("Japanese Recall", japanese_recalls)
+
+
+# =============================================================================
 # Hyperparameter optimization using GridSearchCV
 #
 # Systematically tests different solver, architecture, and regularization
@@ -290,7 +413,7 @@ param_grid = {
 
 # Create GridSearchCV using the parameter variables
 grid_search = GridSearchCV(
-    MLPClassifier(max_iter=5000, random_state=42),
+    MLPClassifier(max_iter=model_max_iter, random_state=model_random_state),
     param_grid,
     cv=cv_folds,
     scoring=cv_scoring,
