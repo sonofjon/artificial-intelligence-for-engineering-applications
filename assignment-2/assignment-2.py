@@ -11,14 +11,25 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.preprocessing import MinMaxScaler
 
 
-def load_auto_mpg_data():
+def load_auto_mpg_data(use_onehot_origin=False):
     """Load and preprocess the auto MPG dataset for MPG regression.
 
     Predicts Miles Per Gallon (MPG) based on car technical characteristics:
     cylinders, displacement, horsepower, weight, acceleration, model year,
     and origin.
 
-    Returns the preprocessed features and MPG target values.
+    Parameters
+    ----------
+    use_onehot_origin : bool
+        If True, one-hot encode origin (American, European, Japanese).
+        If False, use origin as continuous variable (1, 2, 3).
+
+    Returns
+    -------
+    features : np.ndarray
+        Preprocessed feature matrix
+    mpg_targets : np.ndarray
+        MPG target values
     """
     # Read the data file
     data = []
@@ -70,17 +81,57 @@ def load_auto_mpg_data():
     horsepower_col[np.isnan(horsepower_col)] = median_horsepower
     features[:, 2] = horsepower_col
 
+    # Handle origin encoding
+    if use_onehot_origin:
+        # Separate origin from other features
+        origin_col = features[:, 6]  # Origin is last column (index 6)
+        other_features = features[:, :6]  # All features except origin
+
+        # Create one-hot encoding for origin
+        # Origin values: 1=American, 2=European, 3=Japanese
+        american = (origin_col == 1).astype(float)
+        european = (origin_col == 2).astype(float)
+        japanese = (origin_col == 3).astype(float)
+
+        # Combine: [cylinders, displacement, horsepower, weight,
+        # acceleration, model_year, american, european, japanese]
+        features = np.column_stack(
+            [other_features, american, european, japanese]
+        )
+
+        print(
+            "Origin one-hot encoded: [American, European, Japanese] as separate binary features"
+        )
+    else:
+        print(
+            "Origin used as continuous variable: 1=American, 2=European, 3=Japanese"
+        )
+
     # Return features and MPG target values
     return features, mpg_targets
 
 
+# =============================================================================
+# Feature Encoding Configuration
+# Choose whether to one-hot encode origin or use it as continuous variable
+# =============================================================================
+
+use_onehot_origin = True  # Set to True to one-hot encode origin
+
 # Load the auto MPG dataset
-x, t = load_auto_mpg_data()
+x, t = load_auto_mpg_data(use_onehot_origin=use_onehot_origin)
 
 print(f"Dataset loaded: {len(x)} samples with {x.shape[1]} features")
-print(
-    "Features: Cylinders, Displacement, Horsepower, Weight, Acceleration, Model Year, Origin"
-)
+
+if use_onehot_origin:
+    print(
+        "Features: Cylinders, Displacement, Horsepower, Weight, Acceleration, Model Year, American, European, Japanese"
+    )
+else:
+    print(
+        "Features: Cylinders, Displacement, Horsepower, Weight, Acceleration, Model Year, Origin"
+    )
+
 print("Target: MPG (Miles Per Gallon)")
 print(f"MPG range: {np.min(t):.1f} - {np.max(t):.1f}, Mean: {np.mean(t):.1f}")
 
